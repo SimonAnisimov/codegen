@@ -1,0 +1,66 @@
+stages:
+  - build
+  - publish
+
+variables:
+  NODE_VERSION: "18"
+
+# Сборка пакета
+build-package:
+  stage: build
+  image: node:${NODE_VERSION}
+  before_script:
+    - npm install -g yarn
+    - yarn install
+  script:
+    - echo "Установка версии пакета..."
+    - export PACKAGE_VERSION=${CI_COMMIT_TAG:-"0.0.${CI_PIPELINE_ID}"}
+    - npm run set-version
+    - echo "Сборка пакета..."
+    - npm run build-package
+    - echo "Создание архива пакета..."
+    - npm pack
+  artifacts:
+    paths:
+      - dist/
+      - "*.tgz"
+      - package.json
+    expire_in: 1 hour
+  only:
+    - main
+    - develop
+    - tags
+
+# Публикация в GitLab Package Registry
+publish-package:
+  stage: publish
+  image: node:${NODE_VERSION}
+  dependencies:
+    - build-package
+  before_script:
+    - echo "Настройка npm registry..."
+    # Для scoped пакетов (рекомендуется)
+    - echo "@${CI_PROJECT_ROOT_NAMESPACE}:registry=${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/npm/" >> .npmrc
+    - echo "${CI_API_V4_URL#https?}/projects/${CI_PROJECT_ID}/packages/npm/:_authToken=\${CI_JOB_TOKEN}" >> .npmrc
+  script:
+    - echo "Публикация пакета..."
+    - npm publish
+  only:
+    - tags
+    - main
+
+# Публикация в публичный npm (опционально)
+publish-npm-public:
+  stage: publish
+  image: node:${NODE_VERSION}
+  dependencies:
+    - build-package
+  before_script:
+    - echo "Настройка публичного npm registry..."
+    - echo "//registry.npmjs.org/:_authToken=\${NPM_TOKEN}" >> .npmrc
+  script:
+    - echo "Публикация в публичный npm..."
+    - npm publish --access public
+  only:
+    - tags
+  when: manual  # Ручной запуск для безопасности
