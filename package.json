@@ -1,0 +1,45 @@
+{
+  "name": "@your-company/sanatoium-web-codegen",
+  "version": "0.0.1",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "license": "MIT",
+  "exports": {
+    "./common": {
+      "import": "./dist/common/index.js",
+      "require": "./dist/common/index.js",
+      "types": "./dist/common/index.d.ts"
+    },
+    "./hms": {
+      "import": "./dist/hms/index.js",
+      "require": "./dist/hms/index.js",
+      "types": "./dist/hms/index.d.ts"
+    },
+    "./sanatorium": {
+      "import": "./dist/sanatorium/index.js",
+      "require": "./dist/sanatorium/index.js",
+      "types": "./dist/sanatorium/index.d.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "start": "yarn run generate-api:hms && npm run generate-api:sanatorium && npm run generate-api:common",
+    "generate-api:hms": "npx ts-node --project tsconfig.node.json codegen/codegen-hms.ts",
+    "generate-api:sanatorium": "npx ts-node --project tsconfig.node.json codegen/codegen-sanatorium.ts",
+    "generate-api:common": "npx ts-node --project tsconfig.node.json codegen/codegen-common.ts",
+    "build": "tsc",
+    "set-version": "node scripts/set-package-version.js",
+    "build-package": "yarn run start && npm run build",
+    "prepare-package": "yarn run set-version && npm run build-package",
+    "publish-package": "yarn run prepare-package && npm publish"
+  },
+  "dependencies": {
+    "@types/node": "^24.5.0",
+    "dotenv": "^17.2.2",
+    "swagger-axios-codegen": "^0.17.4",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.2"
+  }
+}
